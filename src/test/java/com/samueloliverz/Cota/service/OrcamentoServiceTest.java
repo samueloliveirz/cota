@@ -29,6 +29,9 @@ class OrcamentoServiceTest {
     @Mock
     private UsuarioLogadoService usuarioLogado;
 
+    @Mock
+    private EstoquePlanilhaService estoque;
+
     @InjectMocks
     private OrcamentoService service;
 

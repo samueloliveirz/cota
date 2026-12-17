@@ -9,9 +9,11 @@ import com.samueloliverz.Cota.exception.RecursoNaoEncontradoException;
 import com.samueloliverz.Cota.model.Orcamento;
 import com.samueloliverz.Cota.model.Usuario;
 import com.samueloliverz.Cota.repository.OrcamentoRepository;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -19,12 +21,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OrcamentoService {
 
     private final OrcamentoRepository repository;
     private final UsuarioLogadoService usuarioLogado;
+    private final EstoquePlanilhaService estoque;
 
     @Transactional
     public Orcamento salvar(Orcamento orcamento) {
@@ -93,7 +97,35 @@ public class OrcamentoService {
     public Orcamento mudarStatus(Long id, StatusOrcamento novoStatus) {
         Orcamento orcamento = buscarPorId(id);
         orcamento.setStatus(novoStatus);
+
+        if (novoStatus == StatusOrcamento.FECHADO) {
+            log.info("[ESTOQUE] Orçamento {} fechado | baixa ativa={} | setor={} | baixa já feita={}",
+                    id, estoque.ativo(), orcamento.getSetor(), orcamento.isBaixaEstoqueFeita());
+        }
+        if (novoStatus == StatusOrcamento.FECHADO && precisaDarBaixa(orcamento)) {
+            darBaixaNoEstoque(orcamento);
+        }
         return orcamento;
+    }
+
+    private boolean precisaDarBaixa(Orcamento orcamento) {
+        return estoque.ativo()
+                && orcamento.getSetor() == Setor.HIDRAULICA
+                && !orcamento.isBaixaEstoqueFeita();
+    }
+
+    private void darBaixaNoEstoque(Orcamento orcamento) {
+        try {
+            List<String> naoEncontrados = estoque.darBaixa(orcamento.getItens());
+            log.info("[ESTOQUE] Orçamento {}: baixa enviada pra planilha", orcamento.getId());
+            if (!naoEncontrados.isEmpty()) {
+                log.warn("Orçamento {}: códigos sem baixa (não estão na planilha): {}", orcamento.getId(), naoEncontrados);
+            }
+        } catch (IOException e) {
+            // Exceção desfaz a transação: o orçamento não fica FECHADO sem a baixa
+            throw new IllegalStateException("Não foi possível dar baixa no estoque. Tente fechar de novo.", e);
+        }
+        orcamento.setBaixaEstoqueFeita(true);
     }
 
     public List<Orcamento> historicoCnpj(String cnpj) {

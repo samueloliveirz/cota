@@ -83,6 +83,9 @@ public class  Orcamento {
     @Column(nullable = false)
     private LocalDateTime dataCriacao;
 
+    @Column(nullable = false)
+    private boolean baixaEstoqueFeita;
+
     @OneToMany(mappedBy = "orcamento", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ItemOrcamento> itens = new ArrayList<>();
 

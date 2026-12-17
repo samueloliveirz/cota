@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: optional:file:../credenciais/estoque.yaml
   datasource:
     url: jdbc:postgresql://localhost:5433/cota
     username: postgres
@@ -21,6 +23,10 @@ cota:
   admin:
     username: ${ADMIN_USERNAME:admin}
     senha: ${ADMIN_SENHA:admin123}
+
+estoque:
+  planilha-id: ${PLANILHA_ESTOQUE_ID:}
+  credenciais: ${GOOGLE_CREDENTIALS:}
 
 loja:
   nome: LOJA EXEMPLO HIDRÁULICA LTDA
