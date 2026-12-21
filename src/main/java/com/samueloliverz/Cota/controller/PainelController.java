@@ -6,6 +6,7 @@ import com.samueloliverz.Cota.dto.UsuarioRequest;
 import com.samueloliverz.Cota.dto.UsuarioResponse;
 import com.samueloliverz.Cota.enums.ProdutoManutencao;
 import com.samueloliverz.Cota.enums.StatusOrcamento;
+import com.samueloliverz.Cota.exception.RecursoNaoEncontradoException;
 import com.samueloliverz.Cota.model.Orcamento;
 import com.samueloliverz.Cota.model.Usuario;
 import com.samueloliverz.Cota.service.OrcamentoService;
@@ -153,6 +154,17 @@ public class PainelController {
             model.addAttribute("erros", List.of(e.getMessage()));
             return "telas/usuario-form";
         }
+    }
+
+    @PostMapping("/usuarios/{id}/excluir")
+    public String excluirUsuario(@PathVariable Long id, RedirectAttributes redirect) {
+        try {
+            Usuario excluido = usuarioService.excluir(id);
+            redirect.addFlashAttribute("excluido", excluido.getUsername());
+        } catch (IllegalArgumentException | RecursoNaoEncontradoException e) {
+            redirect.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/painel/usuarios";
     }
 
     private List<String> mensagens(BindingResult resultado) {

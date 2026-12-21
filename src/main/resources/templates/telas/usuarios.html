@@ -11,6 +11,9 @@
         .usuario { display: flex; align-items: center; gap: 12px; }
         .iniciais { width: 32px; height: 32px; flex: none; border-radius: 50%; background: #F2F4F7; color: #344054; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
         .tag.admin { background: #0E1726; color: #FFFFFF; }
+        .excluir { min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #B42318; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+        .excluir:hover { background: #FEF3F2; }
+        .tabela form { margin: 0; }
     </style>
 </head>
 <body>
@@ -27,6 +30,9 @@
             <a class="btn btn-primario" th:href="@{/painel/usuarios/novo}">+ Novo usuário</a>
         </div>
 
+        <div class="alerta-ok" th:if="${excluido != null}" th:text="'Usuário ' + ${excluido} + ' excluído.'">Usuário excluído.</div>
+        <div class="alerta-erro" th:if="${erro != null}" th:text="${erro}">Erro ao excluir.</div>
+
         <div class="card tabela-card">
             <div class="tabela-scroll">
                 <table class="tabela">
@@ -37,6 +43,7 @@
                         <th>Nome</th>
                         <th>Setor</th>
                         <th>Perfil</th>
+                        <th class="direita">Ações</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -58,6 +65,14 @@
                         <td>
                             <span class="tag" th:classappend="${u.role.name() == 'ADMIN'} ? 'admin'"
                                   th:text="${u.role.name() == 'ADMIN'} ? 'Administrador' : 'Usuário'">Usuário</span>
+                        </td>
+                        <td class="direita">
+                            <form method="post" th:if="${u.id != usuarioLogado.id}"
+                                  th:action="@{/painel/usuarios/{id}/excluir(id=${u.id})}"
+                                  th:data-usuario="${u.username}"
+                                  onsubmit="return confirm('Excluir o usuário ' + this.dataset.usuario + '? Não dá pra desfazer.')">
+                                <button type="submit" class="excluir">Excluir</button>
+                            </form>
                         </td>
                     </tr>
                     </tbody>

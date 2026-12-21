@@ -1,6 +1,7 @@
 package com.samueloliverz.Cota.service;
 
 import com.samueloliverz.Cota.dto.UsuarioRequest;
+import com.samueloliverz.Cota.exception.RecursoNaoEncontradoException;
 import com.samueloliverz.Cota.model.Usuario;
 import com.samueloliverz.Cota.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ public class UsuarioService {
 
     private final UsuarioRepository repository;
     private final PasswordEncoder passwordEncoder;
+    private final UsuarioLogadoService usuarioLogado;
 
     @Transactional
     public Usuario criar(UsuarioRequest dados) {
@@ -30,6 +32,19 @@ public class UsuarioService {
         usuario.setSetor(dados.setor());
         usuario.setRole(dados.role());
         return repository.save(usuario);
+    }
+
+    @Transactional
+    public Usuario excluir(Long id) {
+        Usuario usuario = repository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário " + id + " não encontrado"));
+        // Também garante que sempre sobra pelo menos um ADMIN: o que está excluindo
+        if (usuario.getId().equals(usuarioLogado.get().getId())) {
+            throw new IllegalArgumentException("Você não pode excluir o seu próprio usuário");
+        }
+
+        repository.delete(usuario);
+        return usuario;
     }
 
     public List<Usuario> listarTodos() {
