@@ -1,3 +1,10 @@
+server:
+  servlet:
+    session:
+      timeout: 12h
+      cookie:
+        max-age: 12h
+
 spring:
   config:
     import: optional:file:../credenciais/estoque.yaml
