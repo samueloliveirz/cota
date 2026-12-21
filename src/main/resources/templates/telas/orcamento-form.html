@@ -78,6 +78,18 @@
 
     .alerta-rascunho { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; background: #FFF6E8; border: 1px solid #F6D9AE; color: #93460B; font-size: 14px; }
     .alerta-rascunho .btn { margin-left: auto; }
+
+    .sugestoes { position: absolute; z-index: 50; width: 600px; max-width: calc(100vw - 32px); background: #FFFFFF; border: 1px solid #98A2B3; border-radius: 10px; box-shadow: 0 12px 32px rgba(14, 23, 38, 0.18); overflow: hidden; }
+    .sugestoes table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+    .sugestoes th { padding: 9px 12px; text-align: left; font-size: 11px; font-weight: 600; color: #FFFFFF; letter-spacing: 0.06em; text-transform: uppercase; background: #2B3A55; }
+    .sugestoes td { padding: 10px 12px; border-top: 1px solid #E4E7EC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #344054; }
+    .sugestoes td.sugestao-marca { font-weight: 600; color: #0E1726; }
+    .sugestoes td.sugestao-codigo { font-family: 'Geist Mono', monospace; font-weight: 600; color: #0E1726; }
+    .sugestoes td.sugestao-ncm { font-family: 'Geist Mono', monospace; font-size: 13px; color: #475467; }
+    .sugestoes tr.ativa td { background: #DCE6F5; }
+    .sugestoes tr.ativa td:first-child { box-shadow: inset 3px 0 0 #0E1726; }
+    .sugestoes tbody tr { cursor: pointer; }
+    .sugestoes mark { background: #FFD45C; color: inherit; border-radius: 2px; }
   </style>
 </head>
 <body>
@@ -320,7 +332,7 @@
     const linha = document.createElement('tr');
     linha.innerHTML = `
             <td><input class="in produto" placeholder="Nome do produto"></td>
-            <td><input class="in codigo mono" placeholder="Opcional"></td>
+            <td><input class="in codigo mono" autocomplete="off" placeholder="Digite o código ou o nome"></td>
             <td><input class="in ncm mono" placeholder="Opcional" maxlength="10"></td>
             <td><input class="in quantidade" type="number" min="1" value="1"></td>
             <td><input class="in prazo-entrega" maxlength="30" placeholder="Imediato"></td>
@@ -336,6 +348,139 @@
     linha.querySelector('.preco').value = item.precoUnitario ?? '';
     tabela.appendChild(linha);
     recalcular();
+  }
+
+  const caixaSugestoes = document.createElement('div');
+  caixaSugestoes.className = 'sugestoes';
+  caixaSugestoes.hidden = true;
+  document.body.appendChild(caixaSugestoes);
+
+  let produtosSugeridos = [];
+  let campoAtivo = null;
+  let indiceAtivo = 0;
+  let esperaBusca = 0;
+
+  async function buscarProdutos(campoCodigo) {
+    const termo = campoCodigo.value.trim();
+    if (termo.length < 2) return fecharSugestoes();
+    try {
+      const resposta = await fetch(`/estoque/produtos?busca=${encodeURIComponent(termo)}`);
+      if (!resposta.ok) return fecharSugestoes();
+      produtosSugeridos = await resposta.json();
+    } catch {
+      // Sem planilha ou sem internet: o campo continua funcionando como texto livre
+      return fecharSugestoes();
+    }
+    // O vendedor pode ter mudado de campo enquanto a resposta chegava
+    if (document.activeElement !== campoCodigo) return;
+    mostrarSugestoes(campoCodigo, termo);
+  }
+
+  // Monta o texto com o trecho digitado destacado. Usa textContent porque o texto vem da planilha.
+  function comDestaque(texto, termo) {
+    const celula = document.createElement('td');
+    const inicio = texto.toUpperCase().indexOf(termo.toUpperCase());
+    if (inicio < 0) {
+      celula.textContent = texto;
+      return celula;
+    }
+    const marca = document.createElement('mark');
+    marca.textContent = texto.slice(inicio, inicio + termo.length);
+    celula.append(texto.slice(0, inicio), marca, texto.slice(inicio + termo.length));
+    return celula;
+  }
+
+  function celulaTexto(texto, classe) {
+    const celula = document.createElement('td');
+    celula.textContent = texto || '';
+    if (classe) celula.className = classe;
+    return celula;
+  }
+
+  function mostrarSugestoes(campoCodigo, termo) {
+    if (!produtosSugeridos.length) return fecharSugestoes();
+
+    const corpo = document.createElement('tbody');
+    produtosSugeridos.forEach((produto, indice) => {
+      const linha = document.createElement('tr');
+      const codigo = comDestaque(produto.codigo, termo);
+      codigo.className = 'sugestao-codigo';
+      linha.append(celulaTexto(produto.marca, 'sugestao-marca'), codigo, comDestaque(produto.descricao, termo), celulaTexto(produto.ncm, 'sugestao-ncm'));
+      // mousedown em vez de click: dispara antes do campo perder o foco e fechar a lista
+      linha.addEventListener('mousedown', evento => {
+        evento.preventDefault();
+        escolherSugestao(indice);
+      });
+      linha.addEventListener('mouseenter', () => destacarSugestao(indice));
+      corpo.appendChild(linha);
+    });
+
+    caixaSugestoes.innerHTML = `
+      <table>
+        <colgroup><col style="width: 90px"><col style="width: 170px"><col><col style="width: 118px"></colgroup>
+        <thead><tr><th>Marca</th><th>Código</th><th>Descrição</th><th>NCM</th></tr></thead>
+      </table>`;
+    caixaSugestoes.querySelector('table').appendChild(corpo);
+
+    const posicao = campoCodigo.getBoundingClientRect();
+    caixaSugestoes.style.top = `${posicao.bottom + window.scrollY + 4}px`;
+    caixaSugestoes.style.left = `${Math.max(16, posicao.left + window.scrollX)}px`;
+    caixaSugestoes.hidden = false;
+
+    campoAtivo = campoCodigo;
+    destacarSugestao(0);
+  }
+
+  function destacarSugestao(indice) {
+    indiceAtivo = indice;
+    caixaSugestoes.querySelectorAll('tbody tr').forEach((linha, i) => linha.classList.toggle('ativa', i === indice));
+  }
+
+  function escolherSugestao(indice) {
+    const produto = produtosSugeridos[indice];
+    if (!produto || !campoAtivo) return;
+
+    const linha = campoAtivo.closest('tr');
+    campoAtivo.value = produto.rotulo;
+    const nome = linha.querySelector('.produto');
+    if (!nome.value.trim()) nome.value = produto.descricao;
+    if (produto.ncm) linha.querySelector('.ncm').value = produto.ncm;
+
+    // Avisa o rascunho que a linha mudou (no NCM, pra não disparar outra busca no Código)
+    linha.querySelector('.ncm').dispatchEvent(new Event('input', { bubbles: true }));
+    fecharSugestoes();
+  }
+
+  function fecharSugestoes() {
+    caixaSugestoes.hidden = true;
+    campoAtivo = null;
+  }
+
+  function aoDigitarCodigo(evento) {
+    if (!evento.target.classList.contains('codigo')) return;
+    const campoCodigo = evento.target;
+    clearTimeout(esperaBusca);
+    esperaBusca = setTimeout(() => buscarProdutos(campoCodigo), 250);
+  }
+
+  function aoTeclarNasSugestoes(evento) {
+    if (caixaSugestoes.hidden || evento.target !== campoAtivo) return;
+    const total = produtosSugeridos.length;
+
+    if (evento.key === 'ArrowDown') {
+      evento.preventDefault();
+      destacarSugestao((indiceAtivo + 1) % total);
+    } else if (evento.key === 'ArrowUp') {
+      evento.preventDefault();
+      destacarSugestao((indiceAtivo - 1 + total) % total);
+    } else if (evento.key === 'Enter') {
+      // Sem isso o Enter também enviaria o formulário
+      evento.preventDefault();
+      evento.stopPropagation();
+      escolherSugestao(indiceAtivo);
+    } else if (evento.key === 'Escape') {
+      fecharSugestoes();
+    }
   }
 
   function calcularDesconto(subtotal) {
@@ -659,6 +804,12 @@
   document.querySelectorAll('[data-grupo] button').forEach(botao =>
           botao.addEventListener('click', () => escolher(botao.closest('[data-grupo]').dataset.grupo, botao.dataset.valor)));
 
+  tabela.addEventListener('input', aoDigitarCodigo);
+  tabela.addEventListener('keydown', aoTeclarNasSugestoes);
+  tabela.addEventListener('focusout', evento => {
+    if (evento.target === campoAtivo) fecharSugestoes();
+  });
+  window.addEventListener('resize', fecharSugestoes);
   tabela.addEventListener('input', recalcular);
   tabela.addEventListener('click', evento => {
     if (evento.target.classList.contains('remover')) {
