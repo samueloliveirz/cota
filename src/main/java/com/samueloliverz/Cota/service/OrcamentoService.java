@@ -32,8 +32,11 @@ public class OrcamentoService {
 
     @Transactional
     public Orcamento salvar(Orcamento orcamento) {
+        Usuario usuario = usuarioLogado.get();
+
         orcamento.setCnpj(limparCnpj(orcamento.getCnpj()));
-        orcamento.setSetor(usuarioLogado.get().getSetor());
+        orcamento.setSetor(usuario.getSetor());
+        orcamento.setVendedor(usuario.getNomeExibicao());
         validarRegras(orcamento);
         return repository.save(orcamento);
     }

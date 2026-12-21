@@ -80,6 +80,8 @@ public class  Orcamento {
     @Column(nullable = false)
     private Setor setor;
 
+    private String vendedor;
+
     @Column(nullable = false)
     private LocalDateTime dataCriacao;
 

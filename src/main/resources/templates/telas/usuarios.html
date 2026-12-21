@@ -34,6 +34,7 @@
                     <tr>
                         <th>ID</th>
                         <th>Usuário</th>
+                        <th>Nome</th>
                         <th>Setor</th>
                         <th>Perfil</th>
                     </tr>
@@ -47,6 +48,7 @@
                                 <span class="mono" th:text="${u.username}">admin</span>
                             </span>
                         </td>
+                        <td th:text="${u.nome ?: '—'}">Nome</td>
                         <td>
                             <span class="setor">
                                 <span class="dot" th:classappend="${#strings.toLowerCase(u.setor.name())}"></span>

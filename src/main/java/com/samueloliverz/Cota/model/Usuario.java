@@ -20,6 +20,8 @@ public class Usuario {
     @Column(nullable = false, unique = true)
     private String username;
 
+    private String nome;
+
     @Column(nullable = false)
     private String senha;
 
@@ -30,4 +32,8 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
+
+    public String getNomeExibicao() {
+        return nome != null && !nome.isBlank() ? nome : username;
+    }
 }

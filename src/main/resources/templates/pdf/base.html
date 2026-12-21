@@ -118,6 +118,10 @@
             <div class="rotulo">Entrega</div>
             <div class="valor" th:text="${o.tipoRetirada.name() == 'SEDEX'} ? 'Envio por Sedex' : 'Retirada na loja'">Retirada na loja</div>
         </td>
+        <td th:if="${o.vendedor != null}" style="width: 18%;">
+            <div class="rotulo">Vendedor</div>
+            <div class="valor" th:text="${o.vendedor}">Vendedor</div>
+        </td>
     </tr>
 </table>
 

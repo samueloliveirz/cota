@@ -1,0 +1,1 @@
+ALTER TABLE orcamento ADD COLUMN vendedor VARCHAR(255);

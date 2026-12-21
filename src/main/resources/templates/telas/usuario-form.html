@@ -66,7 +66,14 @@
 
       <section class="card">
         <h2>Acesso</h2>
-        <p class="explica">Dados que a pessoa usa na tela de login.</p>
+        <p class="explica">Nome do vendedor e dados de login.</p>
+
+        <div class="campo bloco">
+          <label class="lbl" for="nome">Nome</label>
+          <input class="in" id="nome" name="nome" autocomplete="off" maxlength="255"
+                 placeholder="Nome e sobrenome" th:value="${form?.nome()}">
+          <span class="dica">Aparece como vendedor no PDF do orçamento.</span>
+        </div>
 
         <div class="campo bloco">
           <label class="lbl" for="username">Usuário</label>

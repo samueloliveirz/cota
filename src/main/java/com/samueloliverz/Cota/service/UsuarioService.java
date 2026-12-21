@@ -24,6 +24,7 @@ public class UsuarioService {
         }
 
         Usuario usuario = new Usuario();
+        usuario.setNome(dados.nome().trim());
         usuario.setUsername(dados.username());
         usuario.setSenha(passwordEncoder.encode(dados.senha()));
         usuario.setSetor(dados.setor());
