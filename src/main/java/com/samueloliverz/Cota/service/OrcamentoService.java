@@ -75,19 +75,13 @@ public class OrcamentoService {
 
     public Page<Orcamento> buscar(String empresa, StatusOrcamento status, Pageable pageable) {
         String termo = empresa == null ? "" : empresa.trim();
+        String digitos = termo.matches("[\\d./\\-\\s]+") ? termo.replaceAll("\\D", "") : "";
 
-        if (usuarioLogado.isAdmin()) {
-            if (status == null) {
-                return repository.findByEmpresaContainingIgnoreCase(termo, pageable);
-            }
-            return repository.findByEmpresaContainingIgnoreCaseAndStatus(termo, status, pageable);
-        }
+        List<Setor> setores = usuarioLogado.isAdmin() ? List.of(Setor.values()) : List.of(setorDoUsuario());
+        List<StatusOrcamento> statusBuscados = status == null ? List.of(StatusOrcamento.values()) : List.of(status);
 
-        Setor setor = setorDoUsuario();
-        if (status == null) {
-            return repository.findByEmpresaContainingIgnoreCaseAndSetor(termo, setor, pageable);
-        }
-        return repository.findByEmpresaContainingIgnoreCaseAndStatusAndSetor(termo, status, setor, pageable);
+        return repository.buscar(termo, "%" + termo.toLowerCase() + "%", digitos, "%" + digitos + "%",
+                setores, statusBuscados, pageable);
     }
 
     public Orcamento buscarPorId(Long id) {
