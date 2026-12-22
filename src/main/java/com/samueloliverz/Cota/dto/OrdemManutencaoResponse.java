@@ -1,9 +1,11 @@
 package com.samueloliverz.Cota.dto;
 
+import com.samueloliverz.Cota.enums.EtapaManutencao;
 import com.samueloliverz.Cota.enums.Setor;
-import com.samueloliverz.Cota.enums.StatusOrcamento;
+import com.samueloliverz.Cota.enums.StatusManutencao;
 import com.samueloliverz.Cota.model.OrdemManutencao;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -18,7 +20,10 @@ public record OrdemManutencaoResponse(
         String observacao,
         String observacaoInterna,
         Setor setor,
-        StatusOrcamento status,
+        StatusManutencao status,
+        EtapaManutencao etapa,
+        BigDecimal totalAprovado,
+        String prazo,
         LocalDateTime dataCriacao
 ) {
 
@@ -35,7 +40,15 @@ public record OrdemManutencaoResponse(
                 ordem.getObservacaoInterna(),
                 ordem.getSetor(),
                 ordem.getStatus(),
+                ordem.getEtapa(),
+                ordem.calcularTotalAprovado(),
+                ordem.getPrazo(),
                 ordem.getDataCriacao()
         );
+    }
+
+    // Se a ordem voltar de etapa, os valores ficam salvos mas não aparecem
+    public BigDecimal valorAtual() {
+        return etapa == EtapaManutencao.VALOR_FINAL ? totalAprovado : null;
     }
 }

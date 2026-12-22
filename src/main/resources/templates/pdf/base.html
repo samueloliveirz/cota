@@ -245,7 +245,7 @@
     </table>
     <!-- Fora do .contato porque nos modelos de duas vias o .contato fica escondido -->
     <div class="gerado"
-         th:text="${orcamento != null ? 'Status: ' + orcamento.status.nome + '  |  ' : ''} + 'Gerado em ' + ${#temporals.format(geradoEm, 'dd/MM/yyyy HH:mm')}">
+         th:text="${orcamento != null ? 'Status: ' + orcamento.status.nome + '  |  ' : (ordem != null ? 'Etapa: ' + ordem.etapa.nome + '  |  Status: ' + ordem.status.nome + '  |  ' : '')} + 'Gerado em ' + ${#temporals.format(geradoEm, 'dd/MM/yyyy HH:mm')}">
         Status: Enviado  |  Gerado em 01/01/2026 10:00
     </div>
 </div>

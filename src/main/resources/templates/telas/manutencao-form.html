@@ -36,6 +36,14 @@
         .alerta-ok { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
         .alerta-ok a { color: #067647; font-weight: 600; }
         .interna .in { background: #FFFBEB; border-color: #F6D9AE; }
+        .itens:not(.final) .so-final, .card:not(.final) .so-final { display: none; }
+        .itens .aprovado { width: 18px; height: 18px; }
+        .total-aprovado { margin-top: 12px; text-align: right; font-size: 14px; }
+        .total-aprovado strong { font-variant-numeric: tabular-nums; }
+        .etapas { display: flex; flex-wrap: wrap; gap: 8px; }
+        .etapa { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid #D0D5DD; border-radius: 10px; font-size: 14px; cursor: pointer; }
+        .etapa:has(input:checked) { border-color: #0E1726; background: #F9FAFB; font-weight: 500; }
+        .explica { margin: -8px 0 16px; font-size: 13px; color: #5B6474; }
         .acoes-form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
     </style>
 </head>
@@ -83,7 +91,7 @@
                 </div>
             </section>
 
-            <section class="card">
+            <section class="card" id="cardEquipamentos">
                 <h2>Equipamentos</h2>
                 <div class="itens-scroll">
                     <table class="itens">
@@ -92,6 +100,8 @@
                             <th style="width: 34%">Equipamento</th>
                             <th>Código <span class="opcional">(opcional)</span></th>
                             <th style="width: 90px">Qtd</th>
+                            <th class="so-final" style="width: 130px">Valor unit. (R$)</th>
+                            <th class="so-final" style="width: 70px; text-align: center;">Aprovado</th>
                             <th style="width: 44px"></th>
                         </tr>
                         </thead>
@@ -99,10 +109,29 @@
                     </table>
                 </div>
                 <button type="button" class="btn btn-secundario" id="adicionar" style="margin-top: 12px">+ Adicionar equipamento</button>
+                <div class="total-aprovado so-final">Total aprovado: <strong id="totalAprovado">R$ 0,00</strong></div>
 
                 <template id="opcoesProduto">
                     <option th:each="p : ${produtos}" th:value="${p}" th:text="${p.nome}">Cilindro</option>
                 </template>
+            </section>
+
+            <section class="card">
+                <h2>Andamento</h2>
+                <p class="explica">Teste é feito na loja; o orçamento vai pra manutenção terceirizada. No Valor final, coloque o valor de cada equipamento e desmarque o que o cliente não aprovou.</p>
+                <div class="etapas">
+                    <label class="etapa" th:each="e, i : ${etapas}">
+                        <input type="radio" name="etapa" th:value="${e}" th:checked="${i.first}">
+                        <span th:text="${e.nome}">Teste</span>
+                    </label>
+                </div>
+
+                <div class="linha escondido" id="camposValor" style="margin-top: 16px;">
+                    <div class="campo">
+                        <label class="lbl" for="prazo">Prazo <span class="opcional">(opcional)</span></label>
+                        <input class="in" id="prazo" maxlength="30" placeholder="Ex.: 5 dias úteis">
+                    </div>
+                </div>
             </section>
 
             <section class="card">
@@ -145,7 +174,8 @@
 <script>
     let ordemId = document.getElementById('pagina').dataset.id || null;
     const tabela = document.getElementById('itens');
-    const CAMPOS = ['empresa', 'comprador', 'telefone', 'email', 'problemaRelatado', 'observacao', 'observacaoInterna'];
+    const CAMPOS = ['empresa', 'comprador', 'telefone', 'email', 'problemaRelatado', 'observacao', 'observacaoInterna',
+        'prazo'];
     const opcoes = document.getElementById('opcoesProduto').innerHTML;
     let alterado = false;
 
@@ -156,6 +186,32 @@
     function texto(id) {
         const valor = campo(id).value.trim();
         return valor === '' ? null : valor;
+    }
+
+    function etapaAtual() {
+        return document.querySelector('input[name="etapa"]:checked').value;
+    }
+
+    function marcarEtapa(etapa) {
+        document.querySelector(`input[name="etapa"][value="${etapa}"]`).checked = true;
+        atualizarEtapa();
+    }
+
+    function atualizarEtapa() {
+        const etapa = etapaAtual();
+        campo('camposValor').classList.toggle('escondido', etapa === 'TESTE');
+        const final = etapa === 'VALOR_FINAL';
+        campo('cardEquipamentos').classList.toggle('final', final);
+        document.querySelector('.itens').classList.toggle('final', final);
+        atualizarTotal();
+    }
+
+    function atualizarTotal() {
+        const total = [...tabela.querySelectorAll('tr')]
+            .filter(linha => linha.querySelector('.aprovado').checked)
+            .reduce((soma, linha) => soma + (Number(linha.querySelector('.valor').value) || 0)
+                * (Number(linha.querySelector('.quantidade').value) || 0), 0);
+        campo('totalAprovado').textContent = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
     function lerCookie(nome) {
@@ -174,11 +230,15 @@
             <td><select class="in produto">${opcoes}</select></td>
             <td><input class="in codigo mono" placeholder="Ex.: CHD-80-300"></td>
             <td><input class="in quantidade" type="number" min="1" value="1"></td>
+            <td class="so-final"><input class="in valor" type="number" min="0" step="0.01" placeholder="0,00"></td>
+            <td class="so-final" style="text-align: center;"><input class="aprovado" type="checkbox" checked></td>
             <td><button type="button" class="remover" aria-label="Remover equipamento">✕</button></td>
         `;
         if (item.produto) linha.querySelector('.produto').value = item.produto;
         linha.querySelector('.codigo').value = item.codigo ?? '';
         linha.querySelector('.quantidade').value = item.quantidade ?? 1;
+        linha.querySelector('.valor').value = item.valor ?? '';
+        linha.querySelector('.aprovado').checked = item.aprovado ?? true;
         tabela.appendChild(linha);
         atualizarRemover();
         return linha;
@@ -193,11 +253,15 @@
             itens: [...tabela.querySelectorAll('tr')].map(linha => ({
                 produto: linha.querySelector('.produto').value,
                 codigo: linha.querySelector('.codigo').value.trim() || null,
-                quantidade: Number(linha.querySelector('.quantidade').value) || null
+                quantidade: Number(linha.querySelector('.quantidade').value) || null,
+                valor: linha.querySelector('.valor').value === '' ? null : Number(linha.querySelector('.valor').value),
+                aprovado: linha.querySelector('.aprovado').checked
             })),
             problemaRelatado: texto('problemaRelatado'),
             observacao: texto('observacao'),
-            observacaoInterna: texto('observacaoInterna')
+            observacaoInterna: texto('observacaoInterna'),
+            etapa: etapaAtual(),
+            prazo: texto('prazo')
         };
     }
 
@@ -229,6 +293,7 @@
 
     function limparFormulario() {
         CAMPOS.forEach(id => campo(id).value = '');
+        marcarEtapa('TESTE');
         tabela.innerHTML = '';
         adicionarItem();
         atualizarContadores();
@@ -244,6 +309,7 @@
         const ordem = await resposta.json();
         CAMPOS.forEach(id => campo(id).value = ordem[id] ?? '');
         tabela.innerHTML = '';
+        marcarEtapa(ordem.etapa);
         ordem.itens.forEach(item => adicionarItem(item));
         if (tabela.children.length === 0) adicionarItem();
         atualizarContadores();
@@ -294,10 +360,13 @@
         if (evento.target.classList.contains('remover')) {
             evento.target.closest('tr').remove();
             atualizarRemover();
+            atualizarTotal();
         }
     });
     campo('adicionar').addEventListener('click', () => adicionarItem().querySelector('.produto').focus());
     campo('salvar').addEventListener('click', salvar);
+    tabela.addEventListener('input', atualizarTotal);
+    document.querySelectorAll('input[name="etapa"]').forEach(r => r.addEventListener('change', atualizarEtapa));
     campo('ficha').addEventListener('input', () => alterado = true);
 
     window.addEventListener('beforeunload', evento => {

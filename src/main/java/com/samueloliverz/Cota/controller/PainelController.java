@@ -4,7 +4,9 @@ import com.samueloliverz.Cota.dto.OrcamentoResponse;
 import com.samueloliverz.Cota.dto.OrdemManutencaoResponse;
 import com.samueloliverz.Cota.dto.UsuarioRequest;
 import com.samueloliverz.Cota.dto.UsuarioResponse;
+import com.samueloliverz.Cota.enums.EtapaManutencao;
 import com.samueloliverz.Cota.enums.ProdutoManutencao;
+import com.samueloliverz.Cota.enums.StatusManutencao;
 import com.samueloliverz.Cota.enums.StatusOrcamento;
 import com.samueloliverz.Cota.exception.RecursoNaoEncontradoException;
 import com.samueloliverz.Cota.model.Orcamento;
@@ -85,7 +87,7 @@ public class PainelController {
 
     @GetMapping("/manutencoes")
     public String listarManutencoes(@RequestParam(required = false) String empresa,
-                                    @RequestParam(required = false) StatusOrcamento status,
+                                    @RequestParam(required = false) StatusManutencao status,
                                     @RequestParam(defaultValue = "0") int pagina,
                                     Model model) {
         Pageable pageable = PageRequest.of(pagina, ITENS_POR_PAGINA, Sort.by(Sort.Direction.DESC, "id"));
@@ -94,7 +96,7 @@ public class PainelController {
 
         model.addAttribute("ordens", ordens);
         model.addAttribute("contagem", manutencaoService.contarPorStatus());
-        model.addAttribute("statusList", StatusOrcamento.values());
+        model.addAttribute("statusList", StatusManutencao.values());
         model.addAttribute("empresa", empresa);
         model.addAttribute("statusAtual", status);
         return "telas/manutencoes";
@@ -105,11 +107,12 @@ public class PainelController {
         manutencaoService.buscarPorId(id);
         model.addAttribute("ordemId", id);
         model.addAttribute("produtos", ProdutoManutencao.values());
+        model.addAttribute("etapas", EtapaManutencao.values());
         return "telas/manutencao-form";
     }
 
     @PostMapping("/manutencoes/{id}/status")
-    public String mudarStatusManutencao(@PathVariable Long id, @RequestParam StatusOrcamento status) {
+    public String mudarStatusManutencao(@PathVariable Long id, @RequestParam StatusManutencao status) {
         manutencaoService.mudarStatus(id, status);
         return "redirect:/painel/manutencoes";
     }
@@ -117,6 +120,7 @@ public class PainelController {
     @GetMapping("/manutencoes/nova")
     public String novaManutencao(Model model) {
         model.addAttribute("produtos", ProdutoManutencao.values());
+        model.addAttribute("etapas", EtapaManutencao.values());
         return "telas/manutencao-form";
     }
     @GetMapping("/usuarios")

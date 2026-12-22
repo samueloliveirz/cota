@@ -2,7 +2,7 @@ package com.samueloliverz.Cota.controller;
 
 import com.samueloliverz.Cota.dto.OrdemManutencaoRequest;
 import com.samueloliverz.Cota.dto.OrdemManutencaoResponse;
-import com.samueloliverz.Cota.enums.StatusOrcamento;
+import com.samueloliverz.Cota.enums.StatusManutencao;
 import com.samueloliverz.Cota.service.OrdemManutencaoService;
 import com.samueloliverz.Cota.service.PdfService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -47,7 +47,7 @@ public class OrdemManutencaoController {
     }
 
     @PatchMapping("/{id}/status")
-    public OrdemManutencaoResponse mudarStatus(@PathVariable Long id, @RequestParam StatusOrcamento status) {
+    public OrdemManutencaoResponse mudarStatus(@PathVariable Long id, @RequestParam StatusManutencao status) {
         return OrdemManutencaoResponse.from(service.mudarStatus(id, status));
     }
 

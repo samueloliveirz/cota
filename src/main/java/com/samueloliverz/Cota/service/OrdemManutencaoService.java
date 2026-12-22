@@ -1,7 +1,8 @@
 package com.samueloliverz.Cota.service;
 
+import com.samueloliverz.Cota.enums.EtapaManutencao;
 import com.samueloliverz.Cota.enums.Setor;
-import com.samueloliverz.Cota.enums.StatusOrcamento;
+import com.samueloliverz.Cota.enums.StatusManutencao;
 import com.samueloliverz.Cota.exception.RecursoNaoEncontradoException;
 import com.samueloliverz.Cota.model.OrdemManutencao;
 import com.samueloliverz.Cota.repository.OrdemManutencaoRepository;
@@ -26,6 +27,7 @@ public class OrdemManutencaoService {
     @Transactional
     public OrdemManutencao salvar(OrdemManutencao ordem) {
         ordem.setSetor(setorDoUsuario());
+        validarValores(ordem);
         return repository.save(ordem);
     }
 
@@ -41,12 +43,15 @@ public class OrdemManutencaoService {
         ordem.setProblemaRelatado(dados.getProblemaRelatado());
         ordem.setObservacao(dados.getObservacao());
         ordem.setObservacaoInterna(dados.getObservacaoInterna());
+        ordem.setEtapa(dados.getEtapa());
+        ordem.setPrazo(dados.getPrazo());
 
+        validarValores(ordem);
         return ordem;
     }
 
     @Transactional
-    public OrdemManutencao mudarStatus(Long id, StatusOrcamento novoStatus) {
+    public OrdemManutencao mudarStatus(Long id, StatusManutencao novoStatus) {
         OrdemManutencao ordem = buscarPorId(id);
         ordem.setStatus(novoStatus);
         return ordem;
@@ -59,7 +64,7 @@ public class OrdemManutencaoService {
         return repository.findBySetor(setorDoUsuario());
     }
 
-    public Page<OrdemManutencao> buscar(String empresa, StatusOrcamento status, Pageable pageable) {
+    public Page<OrdemManutencao> buscar(String empresa, StatusManutencao status, Pageable pageable) {
         String termo = empresa == null ? "" : empresa.trim();
 
         if (usuarioLogado.isAdmin()) {
@@ -83,7 +88,7 @@ public class OrdemManutencaoService {
         Map<String, Long> contagem = new LinkedHashMap<>();
         contagem.put("TODOS", admin ? repository.count() : repository.countBySetor(setor));
 
-        for (StatusOrcamento status : StatusOrcamento.values()) {
+        for (StatusManutencao status : StatusManutencao.values()) {
             long total = admin
                     ? repository.countByStatus(status)
                     : repository.countBySetorAndStatus(setor, status);
@@ -96,6 +101,14 @@ public class OrdemManutencaoService {
         return repository.findById(id)
                 .filter(this::podeVer)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Ordem de manutenção " + id + " não encontrada"));
+    }
+
+    private void validarValores(OrdemManutencao ordem) {
+        boolean faltaValor = ordem.getItens().stream()
+                .anyMatch(item -> item.isAprovado() && item.getValor() == null);
+        if (ordem.getEtapa() == EtapaManutencao.VALOR_FINAL && faltaValor) {
+            throw new IllegalArgumentException("Informe o valor de cada equipamento aprovado");
+        }
     }
 
     private boolean podeVer(OrdemManutencao ordem) {

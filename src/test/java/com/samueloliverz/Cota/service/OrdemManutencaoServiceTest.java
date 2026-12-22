@@ -3,7 +3,7 @@ package com.samueloliverz.Cota.service;
 import com.samueloliverz.Cota.enums.ProdutoManutencao;
 import com.samueloliverz.Cota.enums.Role;
 import com.samueloliverz.Cota.enums.Setor;
-import com.samueloliverz.Cota.enums.StatusOrcamento;
+import com.samueloliverz.Cota.enums.StatusManutencao;
 import com.samueloliverz.Cota.exception.RecursoNaoEncontradoException;
 import com.samueloliverz.Cota.model.ItemManutencao;
 import com.samueloliverz.Cota.model.OrdemManutencao;
@@ -104,12 +104,12 @@ class OrdemManutencaoServiceTest {
     void deveFiltrarPorStatusNoProprioSetor() {
         when(usuarioLogado.isAdmin()).thenReturn(false);
         when(usuarioLogado.get()).thenReturn(usuario(Setor.HIDRAULICA, Role.USER));
-        when(repository.findByEmpresaContainingIgnoreCaseAndStatusAndSetor("", StatusOrcamento.FECHADO, Setor.HIDRAULICA, pageable))
+        when(repository.findByEmpresaContainingIgnoreCaseAndStatusAndSetor("", StatusManutencao.FINALIZADO, Setor.HIDRAULICA, pageable))
                 .thenReturn(Page.empty());
 
-        service.buscar(null, StatusOrcamento.FECHADO, pageable);
+        service.buscar(null, StatusManutencao.FINALIZADO, pageable);
 
-        verify(repository).findByEmpresaContainingIgnoreCaseAndStatusAndSetor("", StatusOrcamento.FECHADO, Setor.HIDRAULICA, pageable);
+        verify(repository).findByEmpresaContainingIgnoreCaseAndStatusAndSetor("", StatusManutencao.FINALIZADO, Setor.HIDRAULICA, pageable);
     }
 
     @Test
@@ -118,9 +118,9 @@ class OrdemManutencaoServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(existente));
         when(usuarioLogado.isAdmin()).thenReturn(true);
 
-        OrdemManutencao atualizada = service.mudarStatus(1L, StatusOrcamento.AGUARDADO);
+        OrdemManutencao atualizada = service.mudarStatus(1L, StatusManutencao.APROVADO);
 
-        assertThat(atualizada.getStatus()).isEqualTo(StatusOrcamento.AGUARDADO);
+        assertThat(atualizada.getStatus()).isEqualTo(StatusManutencao.APROVADO);
     }
 
     @Test

@@ -21,10 +21,11 @@
         .acoes { display: flex; justify-content: flex-end; gap: 4px; }
 
         .status { padding: 4px 8px; border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid; }
-        .status.enviado { background: #EEF4FF; color: #2E4BB0; border-color: #C7D7FE; }
-        .status.aguardado { background: #FFF6E8; color: #93460B; border-color: #F6D9AE; }
-        .status.fechado { background: #ECFDF3; color: #067647; border-color: #ABEFC6; }
-        .status.nao_fechado { background: #FEF3F2; color: #B42318; border-color: #FECDCA; }
+        .status.aguardando { background: #FFF6E8; color: #93460B; border-color: #F6D9AE; }
+        .status.aprovado { background: #EEF4FF; color: #2E4BB0; border-color: #C7D7FE; }
+        .status.nao_aprovado { background: #FEF3F2; color: #B42318; border-color: #FECDCA; }
+        .status.finalizado { background: #ECFDF3; color: #067647; border-color: #ABEFC6; }
+        .valor-ordem { white-space: nowrap; font-variant-numeric: tabular-nums; }
     </style>
 </head>
 <body>
@@ -70,6 +71,8 @@
                         <th>Empresa</th>
                         <th>Equipamentos</th>
                         <th>Problema relatado</th>
+                        <th>Etapa</th>
+                        <th class="direita">Valor</th>
                         <th th:if="${admin}">Setor</th>
                         <th>Status</th>
                         <th>Data</th>
@@ -94,6 +97,9 @@
                             </div>
                         </td>
                         <td><span class="problema" th:text="${o.problemaRelatado}" th:title="${o.problemaRelatado}">Problema</span></td>
+                        <td><span class="tag" th:text="${o.etapa.nome}">Teste</span></td>
+                        <td class="direita valor-ordem"
+                            th:text="${o.valorAtual() != null} ? 'R$ ' + ${#numbers.formatDecimal(o.valorAtual(), 1, 'POINT', 2, 'COMMA')} : '—'">—</td>
                         <td th:if="${admin}">
                             <span class="setor">
                                 <span class="dot" th:classappend="${#strings.toLowerCase(o.setor.name())}"></span>
@@ -125,7 +131,7 @@
                         </td>
                     </tr>
                     <tr th:if="${ordens.isEmpty()}">
-                        <td th:colspan="${admin} ? 8 : 7" class="vazio">Nenhuma ordem de manutenção encontrada.</td>
+                        <td th:colspan="${admin} ? 10 : 9" class="vazio">Nenhuma ordem de manutenção encontrada.</td>
                     </tr>
                     </tbody>
                 </table>

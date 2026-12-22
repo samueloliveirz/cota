@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Entity
 @Getter
 @Setter
@@ -24,6 +26,16 @@ public class ItemManutencao {
 
     @Column(nullable = false)
     private Integer quantidade;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal valor;
+
+    @Column(nullable = false)
+    private boolean aprovado = true;
+
+    public BigDecimal calcularTotal() {
+        return valor == null ? null : valor.multiply(BigDecimal.valueOf(quantidade));
+    }
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ordem_id", nullable = false)
