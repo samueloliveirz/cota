@@ -62,6 +62,7 @@
     .rodape { margin-top: 34px; }
     .assinaturas td { width: 50%; padding: 0 20px; text-align: center; }
     .linha { border-top: 1px solid #000; padding-top: 2px; font-size: 7px; }
+    .gerado { margin-top: 8px; text-align: right; font-size: 8.5px; font-weight: bold; }
     .contato { margin-top: 8px; border-top: 1px solid #222; padding-top: 3px; font-size: 6.8px; color: #333; }
 
     /* Vias: duas por folha */
@@ -240,9 +241,13 @@
     <table class="contato">
         <tr>
             <td th:text="${loja.nome} + ' - ' + ${loja.telefone}">Contato da loja</td>
-            <td class="direita" th:text="'Emitido em ' + ${#temporals.format(#temporals.createNow(), 'dd/MM/yyyy HH:mm')}">Emitido em</td>
         </tr>
     </table>
+    <!-- Fora do .contato porque nos modelos de duas vias o .contato fica escondido -->
+    <div class="gerado"
+         th:text="${orcamento != null ? 'Status: ' + orcamento.status.nome + '  |  ' : ''} + 'Gerado em ' + ${#temporals.format(geradoEm, 'dd/MM/yyyy HH:mm')}">
+        Status: Enviado  |  Gerado em 01/01/2026 10:00
+    </div>
 </div>
 
 </body>

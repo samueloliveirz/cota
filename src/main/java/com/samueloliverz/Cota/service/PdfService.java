@@ -13,11 +13,16 @@ import org.thymeleaf.context.Context;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Base64;
 
 @Service
 @RequiredArgsConstructor
 public class PdfService {
+
+    // O Render roda em UTC; sem isso a hora no PDF sai 3h adiantada
+    private static final ZoneId FUSO_LOJA = ZoneId.of("America/Sao_Paulo");
 
     private final TemplateEngine templateEngine;
     private final LojaProperties loja;
@@ -25,36 +30,27 @@ public class PdfService {
     private String logo;
 
     public byte[] gerarOrcamento(OrcamentoResponse orcamento) {
-        // 1. Coloca os dados que o template vai usar
         Context context = new Context();
         context.setVariable("orcamento", orcamento);
         context.setVariable("loja", loja);
 
-        // 2. Escolhe o template pelo tipo (ex: pdf/orcamento-normal, pdf/orcamento-vale)
-        String template = "pdf/orcamento-" + orcamento.tipo().name().toLowerCase();
-
-        // 3. Gera o PDF
-        return renderizar(template, context);
+        return renderizar("pdf/orcamento-" + orcamento.tipo().name().toLowerCase(), context);
     }
 
     public byte[] gerarManutencao(OrdemManutencaoResponse ordem) {
-        // 1. Coloca os dados que o template vai usar
         Context context = new Context();
         context.setVariable("ordem", ordem);
         context.setVariable("loja", loja);
 
-        // 2. A manutenção só tem um template, então o nome é fixo
-        // 3. Gera o PDF
         return renderizar("pdf/ordem-manutencao", context);
     }
-    // Parte comum dos dois PDFs: HTML -> PDF
+
     private byte[] renderizar(String template, Context context) {
         context.setVariable("logo", logo());
+        context.setVariable("geradoEm", LocalDateTime.now(FUSO_LOJA));
 
-        // Thymeleaf preenche o HTML com os dados
         String html = templateEngine.process(template, context);
 
-        // OpenHTMLtoPDF transforma o HTML em PDF
         try (ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
             PdfRendererBuilder builder = new PdfRendererBuilder();
             builder.useFastMode();
@@ -67,8 +63,7 @@ public class PdfService {
         }
     }
 
-    // O PDF é gerado sem URL base, então a imagem vai embutida no HTML (data URI).
-    // Lê o arquivo uma vez só e guarda; sem logo configurada, o cabeçalho mostra o nome da loja.
+    // Sem URL base no PDF, a logo precisa ir embutida no HTML (data URI)
     private String logo() {
         if (logo != null || loja.logo() == null || loja.logo().isBlank()) {
             return logo;
